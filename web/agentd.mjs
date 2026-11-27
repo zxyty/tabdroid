@@ -11,7 +11,9 @@ import { z } from 'zod';
 const readKey = (f) => { try { return fs.readFileSync(f, 'utf8').trim(); } catch { return ''; } };
 const KEY_FILE = path.join(os.homedir(), '.deepseek.key');
 const CFG = { baseURL: process.env.LLM_BASE ?? 'https://api.deepseek.com/v1', model: process.env.LLM_MODEL ?? 'deepseek-chat' };
-let vision = null; try { vision = JSON.parse(fs.readFileSync(path.join(os.homedir(), '.vision.json'), 'utf8')); } catch { /* 没配看图模型 */ }
+// 看图模型：默认就用对话模型（deepseek-chat 实测能看图）；~/.vision.json 可以换成别的；VISION=0 关掉
+let vision = process.env.VISION === '0' ? null : { baseURL: CFG.baseURL, model: process.env.VISION_MODEL ?? CFG.model, keyFile: KEY_FILE };
+try { vision = JSON.parse(fs.readFileSync(path.join(os.homedir(), '.vision.json'), 'utf8')); } catch { /* 没有单独配置 */ }
 
 // ── 设备桥：页面长轮询领活、交结果 ──
 const sessions = new Map();
@@ -48,7 +50,7 @@ const tools = [
     if (!shot?.dataUrl) return JSON.stringify({ ok: false, error: shot?.error ?? '截不到图' });
     if (!vision) return JSON.stringify({ ok: false, error: '没有配置能看图的模型（当前对话模型只能读文字）。请改用 get_ui 读界面文字。截图已显示给用户。' });
     return JSON.stringify({ ok: true, description: await describeImage(shot.dataUrl, question) });
-  }, { name: 'look_at_screen', description: '截一张屏幕图并用看图模型回答关于画面的问题（图片、图标、验证码以外的视觉内容）。只有文字界面时优先用 get_ui。', schema: z.object({ question: z.string() }) }),
+  }, { name: 'look_at_screen', description: '截一张屏幕图并回答关于画面的问题：图片内容、图标、颜色、布局这些 get_ui 读不到的东西。要点击时仍用 get_ui 取坐标。', schema: z.object({ question: z.string() }) }),
 ];
 async function describeImage(dataUrl, question) {
   const m = new ChatOpenAI({ model: vision.model, apiKey: readKey(vision.keyFile.replace(/^~/, os.homedir())), configuration: { baseURL: vision.baseURL }, temperature: 0 });

@@ -19,7 +19,7 @@ Android's user space (from [redroid](https://github.com/remote-android/redroid-d
 | Reading the UI | `uiautomator dump` 3.3 s |
 | Network (Node) | default network up, a web page loads in the browser app |
 | Snapshot / multi-instance (Node) | 1.3 GB snapshot, two instances restored together are usable after 19 to 24 s |
-| AI agent | deepseek-chat through LangChain: opened Settings, dismissed a crash dialog, scrolled and listed all 14 entries; wrote and read back a file; answered a follow-up from memory |
+| AI agent | deepseek-chat through LangChain: opened Settings, dismissed a crash dialog, scrolled and listed all 14 entries; wrote and read back a file; answered a follow-up from memory; described live screenshots (wallpaper, icons, the Gallery screen) |
 | ART speed vs. native x86-64 | hot loops 1.7 to 4.6x slower; call- and allocation-heavy code 18 to 22x; cold start about 14x |
 
 Full numbers, the list of obstacles and everything **not** verified: [docs/RESULTS.zh-CN.md](docs/RESULTS.zh-CN.md) (Chinese).
@@ -62,7 +62,7 @@ node serve.mjs                    # http://127.0.0.1:8765/
 
 The server listens on localhost only. Open it on the same machine or through `ssh -L 8765:127.0.0.1:8765 host`. Booting reads about 850 MB of the image over HTTP, so a slow link makes it very slow.
 
-AI agent: put an API key in `~/.deepseek.key` on the machine that runs `serve.mjs` (or set `LLM_BASE` and `LLM_MODEL` for another OpenAI-compatible service), boot the phone, then chat in the page. The key never reaches the browser. Screen text is treated as data, and taps or text that look like paying, sending, deleting or signing in ask for confirmation first. For screenshots and image attachments, configure a vision model in `~/.vision.json` (`baseURL`, `model`, `keyFile`); this path is untested.
+AI agent: put an API key in `~/.deepseek.key` on the machine that runs `serve.mjs` (or set `LLM_BASE` and `LLM_MODEL` for another OpenAI-compatible service), boot the phone, then chat in the page. The key never reaches the browser. Screen text is treated as data, and taps or text that look like paying, sending, deleting or signing in ask for confirmation first. Screenshots and image attachments go to the same model by default (deepseek-chat accepts images; tested: it described the launcher wallpaper and icons, and the Gallery screen, from live screenshots). `~/.vision.json` (`baseURL`, `model`, `keyFile`) selects another vision model; `VISION=0` turns it off.
 
 ## Known limits
 
