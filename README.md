@@ -6,7 +6,7 @@ Open a page, press *Boot*, and Android 12 starts inside that tab: no emulator to
 
 中文说明：[README.zh-CN.md](README.zh-CN.md)
 
-<p align="center"><img src="docs/images/page.png" alt="Tabdroid: Android 12 running in the tab on the left; on the right the AI assistant opens Settings, looks at the screen and reports what it sees" width="860"></p>
+<p align="center"><img src="docs/images/page.png" alt="Tabdroid: Android 12 running in the tab on the left; on the right the AI assistant has scrolled the Display settings, turned on Dark theme and checked the screen" width="860"></p>
 
 > **Status: experimental.** It boots, runs real apps and can be driven by an AI model, but it is slow: minutes to boot, seconds per tap. See [Performance and limits](#performance-and-limits).
 
@@ -14,9 +14,9 @@ Open a page, press *Boot*, and Android 12 starts inside that tab: no emulator to
 
 **A real Android 12 system**
 - Unmodified ARM64 Android (launcher, Settings, system services), not a look-alike.
-- Install and run APKs.
+- Install and run APKs (tested under Node.js).
 - Touch, mouse and hardware keys (Back, Home, Recents).
-- Network access.
+- Network access under Node.js. Networking inside the browser tab is not connected yet.
 - An Android shell console next to the screen.
 
 **Runs where the page is open**
@@ -35,8 +35,8 @@ Open a page, press *Boot*, and Android 12 starts inside that tab: no emulator to
 <tr>
 <td align="center"><img src="docs/images/home.png" width="170"><br>Launcher</td>
 <td align="center"><img src="docs/images/settings.png" width="170"><br>Settings</td>
-<td align="center"><img src="docs/images/browser.png" width="170"><br>A web page, online</td>
-<td align="center"><img src="docs/images/fdroid.png" width="170"><br>A third-party app</td>
+<td align="center"><img src="docs/images/browser.png" width="170"><br>Wikipedia, under Node.js</td>
+<td align="center"><img src="docs/images/fdroid.png" width="170"><br>F-Droid, under Node.js</td>
 </tr>
 </table>
 

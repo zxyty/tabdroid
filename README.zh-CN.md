@@ -6,7 +6,7 @@
 
 English: [README.md](README.md)
 
-<p align="center"><img src="docs/images/page.png" alt="Tabdroid：左边是在标签页里运行的安卓 12，右边是 AI 助手打开设置、查看屏幕并汇报" width="860"></p>
+<p align="center"><img src="docs/images/page.png" alt="Tabdroid：左边是在标签页里运行的安卓 12，右边是 AI 助手滑动显示设置页、打开深色主题并查看屏幕确认" width="860"></p>
 
 > **状态：实验性。** 它能开机、能跑真实应用、能被 AI 模型操作，但很慢：开机要几分钟，点一下要几秒。见[性能和限制](#性能和限制)。
 
@@ -14,9 +14,9 @@ English: [README.md](README.md)
 
 **真实的安卓 12 系统**
 - 未修改的 ARM64 安卓（桌面、设置、系统服务），不是仿的界面。
-- 能安装和运行 APK。
+- 能安装和运行 APK（在 Node.js 下验证过）。
 - 支持触摸、鼠标和实体键（返回、主页、最近任务）。
-- 能联网。
+- 在 Node.js 下能联网；浏览器标签页里的联网还没接通。
 - 屏幕旁边有安卓命令行控制台。
 
 **在打开网页的那台电脑上运行**
@@ -35,8 +35,8 @@ English: [README.md](README.md)
 <tr>
 <td align="center"><img src="docs/images/home.png" width="170"><br>桌面</td>
 <td align="center"><img src="docs/images/settings.png" width="170"><br>设置</td>
-<td align="center"><img src="docs/images/browser.png" width="170"><br>联网打开网页</td>
-<td align="center"><img src="docs/images/fdroid.png" width="170"><br>第三方应用</td>
+<td align="center"><img src="docs/images/browser.png" width="170"><br>Node.js 下打开维基百科</td>
+<td align="center"><img src="docs/images/fdroid.png" width="170"><br>Node.js 下运行 F-Droid</td>
 </tr>
 </table>
 
