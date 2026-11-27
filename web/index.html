@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>网页里的安卓（实验）</title>
+<style>
+  :root { color-scheme: dark; --bg:#141416; --panel:#1e1f22; --line:#2e3035; --text:#e8e8ea; --dim:#9a9ca3; --ok:#6fd08c; --warn:#e6b450; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.5 "Microsoft YaHei","PingFang SC",system-ui,sans-serif; }
+  main { display:flex; gap:20px; padding:16px; max-width:1100px; margin:0 auto; flex-wrap:wrap; justify-content:center; }
+  .phone { flex:0 0 auto; width:min(360px, calc(100vw - 32px)); }
+  canvas { width:100%; aspect-ratio:540/960; background:#000; border-radius:18px; border:1px solid var(--line); touch-action:none; display:block; }
+  .keys { display:flex; gap:8px; margin-top:10px; }
+  button { flex:1; background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:999px; padding:9px 0; font:inherit; cursor:pointer; }
+  button:hover { background:#2a2b30; } button:disabled { opacity:.45; cursor:default; }
+  button.primary { background:#fff; color:#111; border-color:#fff; font-weight:600; }
+  .side { flex:1 1 380px; min-width:0; display:flex; flex-direction:column; gap:10px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:12px 14px; }
+  h1 { font-size:17px; margin:0 0 4px; } .dim { color:var(--dim); }
+  #status b { color:var(--ok); } #status .w { color:var(--warn); }
+  dl { display:grid; grid-template-columns:auto 1fr; gap:2px 14px; margin:8px 0 0; } dt { color:var(--dim); } dd { margin:0; font-variant-numeric:tabular-nums; }
+  pre { margin:0; height:240px; overflow:auto; font:12px/1.4 Consolas,Menlo,monospace; white-space:pre-wrap; word-break:break-all; color:#c9cbd1; }
+  form { display:flex; gap:8px; margin-top:8px; } input { flex:1; min-width:0; background:#111; color:var(--text); border:1px solid var(--line); border-radius:999px; padding:8px 14px; font:13px Consolas,Menlo,monospace; }
+  form button { flex:0 0 72px; }
+  label { display:block; margin-top:8px; color:var(--dim); font-size:12px; }
+  label input, label textarea { display:block; width:100%; margin-top:3px; background:#111; color:var(--text); border:1px solid var(--line); border-radius:10px; padding:7px 10px; font:13px/1.4 inherit; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; } @media (max-width:520px) { .grid2 { grid-template-columns:1fr; } }
+  .alog { margin-top:8px; max-height:220px; overflow:auto; font-size:12.5px; line-height:1.5; word-break:break-all; } .alog .w { color:var(--warn); }
+  .chat { margin-top:8px; height:260px; overflow:auto; display:flex; flex-direction:column; gap:6px; }
+  .m { max-width:92%; padding:7px 11px; border-radius:12px; font-size:13px; line-height:1.5; word-break:break-word; }
+  .m.user { align-self:flex-end; background:#fff; color:#111; } .m.ai { align-self:flex-start; background:#2a2b30; }
+  .m.tool { align-self:flex-start; color:var(--dim); font-size:12px; padding:0 4px; } .m.err { align-self:flex-start; color:var(--warn); }
+  .shot { width:110px; border-radius:8px; border:1px solid var(--line); display:block; }
+  .attach { flex:0 0 38px; margin:0; display:flex; align-items:center; justify-content:center; background:var(--panel); border:1px solid var(--line); border-radius:999px; cursor:pointer; font-size:15px; color:var(--text); }
+</style>
+</head>
+<body>
+<main>
+  <section class="phone">
+    <canvas id="scr" width="540" height="960"></canvas>
+    <div class="keys"><button id="kBack" disabled>◀ 返回</button><button id="kHome" disabled>● 主页</button><button id="kApps" disabled>■ 最近</button></div>
+  </section>
+  <section class="side">
+    <div class="card">
+      <h1>网页里的安卓（实验）</h1>
+      <div class="dim">安卓 12 跑在这个标签页里：WebAssembly 版 Linux 内核 + 模拟的 ARM64 CPU。很慢，开机要几分钟，请保持本页在前台。</div>
+      <div style="margin-top:10px"><button id="go" class="primary" style="width:100%">开机</button></div>
+      <dl id="status"><dt>状态</dt><dd id="sState">未开机</dd><dt>已运行</dt><dd id="sTime">–</dd><dt>已下载镜像</dt><dd id="sNet">–</dd><dt>内存</dt><dd id="sMem">–</dd><dt>屏幕</dt><dd id="sFb">–</dd></dl>
+    </div>
+    <div class="card">
+      <h1 style="font-size:15px">AI 助手</h1>
+      <div class="dim" id="cInfo">连接中…</div>
+      <div id="chat" class="chat"></div>
+      <div id="cFiles" class="dim" style="margin-top:4px"></div>
+      <form id="cForm"><label class="attach" title="上传文件或图片到手机">📎<input id="cFile" type="file" multiple hidden></label><input id="cText" placeholder="开机后，告诉它要在手机上做什么" autocomplete="off"><button id="cSend">发送</button></form>
+    </div>
+    <div class="card">
+      <div class="dim">安卓控制台（可以直接敲命令，例如 <code>getprop sys.boot_completed</code>、<code>am start -a android.settings.SETTINGS</code>）</div>
+      <pre id="log"></pre>
+      <form id="f"><input id="cmd" placeholder="输入命令后回车" autocomplete="off" disabled><button disabled id="send">发送</button></form>
+    </div>
+  </section>
+</main>
+<script type="module">
+const $ = (id) => document.getElementById(id);
+const W = 540, H = 960, q = new URLSearchParams(location.search);
+const mem = +(q.get('mem') || 2048);
+const CMDLINE = 'console=hvc0 loglevel=' + (q.get('loglevel') || 3) + ' root=/dev/wda rw init=/init qemu=1 androidboot.hardware=redroid androidboot.console=hvc0 androidboot.use_memfd=1 androidboot.redroid_gpu_mode=guest printk.devkmsg=on kwinput.touch=1 androidboot.redroid_width=540 androidboot.redroid_height=960 androidboot.redroid_dpi=240 androidboot.redroid_fps=15';
+const log = $('log'), dec = new TextDecoder();
+let tail = '';
+function out(t) { tail = (tail + t.replace(/\x1b\[[0-9;?]*[a-zA-Z]/g, '').replace(/\r/g, '')).slice(-20000); log.textContent = tail; log.scrollTop = log.scrollHeight; }
+const state = (html) => { $('sState').innerHTML = html; };
+let fetched = 0;
+// 统计按需读取了多少镜像
+const realFetch = window.fetch.bind(window);
+window.fetch = async (...a) => { const r = await realFetch(...a); try { const u = String(a[0]?.url ?? a[0]); if (u.includes('android.img')) { const n = +r.headers.get('content-length') || 0; fetched += n; } } catch {} return r; };
+
+$('go').onclick = async () => {
+  $('go').disabled = true; state('加载内核…');
+  try {
+    const { createKernel, openHttpDisk, checkSupport, BTN_LEFT } = await import('./uk/web.mjs');
+    const sup = await checkSupport();
+    if (!sup.ok) { state('<span class="w">这个浏览器不支持：' + sup.problems.join('；') + '</span>'); return; }
+    const disk = { kind: 'http', url: new URL(q.get('img') || './android.img', location.href).href, ...(q.get('ra') ? { readAhead: +q.get('ra') || false } : {}), ...(q.get('cs') ? { chunkSize: +q.get('cs') } : {}) };
+    const t0 = performance.now(); let booted = false, firstFrame = 0;
+    const base = q.get('base') === '1';
+    const kurl = new URL(q.get('k') === 'official' ? './uk/unkernel.wasm' : (q.get('k') ? './' + q.get('k') : './kernel.wasm'), location.href).href;
+    const vm = await createKernel(base ? { worker: q.get('worker') !== '0', jit: q.get('jit') !== '0', kernel: kurl, memoryMiB: mem, memoryFallbackMiB: [], disks: q.get('disk') === '1' ? [disk] : [], display: { width: W, height: H } } : {
+      worker: q.get('worker') !== '0', jit: q.get('jit') !== '0', kernel: kurl, initrd: null, cmdline: CMDLINE, memoryMiB: mem, memoryFallbackMiB: [],
+      disks: [disk], display: { width: W, height: H },
+      onProgress: (p) => { if (!booted) state('启动中：' + p.stage); },
+    });
+    window.vm = vm;
+    // 控制台没人读之前不能往里写：挂着的输入会让内核空闲时不再等待宿主事件，读盘就卡死
+    let consoleUp = false;
+    vm.onOutput((b) => { const t = dec.decode(b, { stream: true }); out(t); if (!consoleUp && tail.includes('console:/ ')) { consoleUp = true; for (const id of ['cmd', 'send']) $(id).disabled = false; if (!booted) state('控制台已起，安卓服务启动中…'); } });
+    state('内核已启动，等待安卓 init…');
+    for (const id of ['kBack', 'kHome', 'kApps']) $(id).disabled = false;
+    $('f').onsubmit = (e) => { e.preventDefault(); if (consoleUp) vm.write($('cmd').value + '\n'); $('cmd').value = ''; };
+    const key = (code) => () => { if (vm.evdev.keyboardOpen) { vm.evdev.key(code, true); setTimeout(() => vm.evdev.key(code, false), 60); } };
+    $('kBack').onclick = key(158); $('kHome').onclick = key(172); $('kApps').onclick = key(580);
+    // 触摸 / 鼠标 → 安卓触摸屏
+    const c = $('scr'), ctx = c.getContext('2d'); let down = false;
+    const pos = (e) => { const r = c.getBoundingClientRect(); return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))]; };
+    c.onpointerdown = (e) => { c.setPointerCapture(e.pointerId); down = true; vm.evdev.moveTo(...pos(e)); vm.evdev.tabletButton(BTN_LEFT, true); };
+    c.onpointermove = (e) => { if (down) vm.evdev.moveTo(...pos(e)); };
+    c.onpointerup = c.onpointercancel = (e) => { if (!down) return; down = false; vm.evdev.moveTo(...pos(e)); vm.evdev.tabletButton(BTN_LEFT, false); };
+    // 画面
+    let frames = 0;
+    const draw = () => { const f = vm.frame(); if (f) { if (c.width !== f.width || c.height !== f.height) { c.width = f.width; c.height = f.height; } ctx.putImageData(new ImageData(f.data, f.width, f.height), 0, 0); frames++; if (!firstFrame) firstFrame = performance.now() - t0; } requestAnimationFrame(draw); };
+    requestAnimationFrame(draw);
+    // 每 20 秒悄悄问一次是否开机完成（输出里出现 BOOTED=1）
+    const probe = setInterval(() => { if (!booted && consoleUp) vm.write('echo BOOTED=$(getprop sys.boot_completed)\n'); }, 20000);
+    vm.onOutput((b) => { if (!booted && /BOOTED=1/.test(dec.decode(b))) { booted = true; clearInterval(probe); state('<b>安卓已开机</b>（用了 ' + Math.round((performance.now() - t0) / 1000) + ' 秒）。可以点屏幕了，反应要等几秒。'); } });
+    setInterval(() => {
+      $('sTime').textContent = Math.round((performance.now() - t0) / 1000) + ' 秒';
+      if (Math.round(performance.now() / 1000) % 5 === 0) realFetch('./__stats').then((r) => r.json()).then((s) => { $('sNet').textContent = (s.bytes / 1048576).toFixed(0) + ' MB'; }).catch(() => {});
+      $('sMem').textContent = mem + ' MB（分给安卓）';
+      $('sFb').textContent = firstFrame ? '有画面（第 ' + Math.round(firstFrame / 1000) + ' 秒出现）' : '还没有画面';
+    }, 1000);
+    vm.exited.then((r) => state('<span class="w">虚拟机已退出：' + (r.reason || r.kind) + '</span>'));
+  } catch (e) { console.error(e); state('<span class="w">出错：' + (e && e.message || e) + '</span>'); $('go').disabled = false; }
+};
+</script>
+<script type="module" src="./agent.js"></script>
+</body>
+</html>

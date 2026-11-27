@@ -1,0 +1,10 @@
+out/
+node_modules/
+web/uk/
+*.wasm
+*.img
+*.kwsnap
+*.snap
+*.apk
+*.key
+.vision.json
