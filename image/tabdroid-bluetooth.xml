@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- tabdroid: on the slow emulated CPU shared storage can fail to mount on the first try. The Bluetooth
+     file-transfer (OPP) provider reads it right after unlock and takes the whole Bluetooth app down with it. -->
+<config>
+    <component-override package="com.android.bluetooth">
+        <component class="com.android.bluetooth.opp.BluetoothOppFileProvider" enabled="false" />
+    </component-override>
+</config>

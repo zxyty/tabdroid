@@ -113,6 +113,8 @@ Measured on an 8-core cloud VM; details and everything not yet verified are in [
 
 Not there yet: one emulated CPU, software rendering, no Google services, no 32-bit apps, ASCII-only text input, networking and snapshots inside the browser (they work under Node), stability beyond about 10 minutes. The build scripts were checked from a fresh clone on the development VM (kernel build, image build, boot under Node and in headless Chromium), with the toolchain already installed; they have not been run on a brand-new machine yet.
 
+Bluetooth is simulated (redroid's virtual controller): it turns on and off, but cannot reach real devices, and Bluetooth file transfer is disabled.
+
 ## Repository
 
 ```

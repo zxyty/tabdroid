@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- tabdroid: without a USB feature Android does not start the USB service, and Settings > Connected
+     devices (where Bluetooth lives) crashes on a null UsbManager. -->
+<permissions>
+    <feature name="android.hardware.usb.host" />
+</permissions>
