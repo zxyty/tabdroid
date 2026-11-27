@@ -2,7 +2,7 @@
 import { spawn } from 'node:child_process';
 const qs = process.argv[2] ?? 'loglevel=7&img=/slow2/android.img', maxSec = +(process.argv[3] ?? 240), stallSec = +(process.argv[4] ?? 25);
 const BIN = process.env.CHROME ?? 'chrome-headless-shell'; // e.g. from: npx playwright-core install chromium-headless-shell
-const ch = spawn(BIN, ['--remote-debugging-port=9333', '--no-sandbox', '--user-data-dir=/tmp/dbgprof' + Date.now(), '--window-size=900,1100', 'about:blank'], { stdio: 'ignore' });
+const ch = spawn(BIN, ['--remote-debugging-port=9333', '--no-sandbox', '--user-data-dir=/tmp/dbgprof' + Date.now(), '--window-size=1280,820', 'about:blank'], { stdio: 'ignore' });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const J = async (p) => (await fetch('http://127.0.0.1:9333' + p)).json();
 for (let i = 0; i < 50; i++) { try { await J('/json/version'); break; } catch { await sleep(200); } }

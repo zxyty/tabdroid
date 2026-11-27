@@ -87,7 +87,7 @@ const EXEC = {
   read_file: async ({ path }) => { if (!/^\/[\w.\/\-\u4e00-\u9fa5 ]+$/.test(path)) return { ok: false, error: '路径不合法' }; return { path, content: (await sh(`head -c 8000 '${path}' 2>&1`, 60000)).slice(0, 8200) }; },
   list_files: async ({ dir }) => { const d = dir || '/sdcard/Download'; if (!/^\/[\w.\/\-]+$/.test(d)) return { ok: false, error: '目录不合法' }; return { dir: d, files: (await sh(`ls -l '${d}' 2>&1 | tail -n 40`, 60000)).split('\n') }; },
   ask_user: async ({ question }) => ({ answer: window.prompt('AI 代理问你：\n\n' + question) ?? '（用户没有回答）' }),
-  screenshot: async () => { const c = $('scr'); const dataUrl = c.toDataURL('image/jpeg', 0.8); addMsg('tool', '<img class="shot" src="' + dataUrl + '" alt="屏幕截图">', true); return { dataUrl }; },
+  screenshot: async () => { const c = $('scr'); const dataUrl = c.toDataURL('image/jpeg', 0.8); addMsg('shotm', '<img class="shot" src="' + dataUrl + '" alt="屏幕截图">', true); return { dataUrl }; },
 };
 
 // ── 设备桥：长轮询领活 ──
@@ -106,14 +106,27 @@ async function bridge() {
 
 // ── 对话界面 ──
 const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
-function addMsg(kind, html, raw = false) { const d = document.createElement('div'); d.className = 'm ' + kind; d.innerHTML = raw ? html : esc(html).replace(/\n/g, '<br>'); $('chat').appendChild(d); $('chat').scrollTop = $('chat').scrollHeight; return d; }
+const md = (s) => esc(s).replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/`([^`\n]+)`/g, '<code>$1</code>').replace(/\n/g, '<br>');
+function addMsg(kind, html, raw = false) {
+  $('empty')?.remove(); const chat = $('chat'); let d;
+  if (kind === 'tool' || kind === 'tool note') { // 执行步骤归到一条时间线里
+    let t = chat.lastElementChild; if (!t || !t.classList.contains('trace')) { t = document.createElement('div'); t.className = 'trace'; chat.appendChild(t); }
+    d = document.createElement('div'); if (kind === 'tool note') d.className = 'note';
+    d.innerHTML = raw ? html : kind === 'tool' ? esc(html).replace(/^([\w]+)\(/, '<b>$1</b>(') : esc(html); t.appendChild(d);
+  } else {
+    d = document.createElement('div'); d.className = 'm ' + kind; d.innerHTML = raw ? html : kind === 'ai' ? md(html) : esc(html).replace(/\n/g, '<br>'); chat.appendChild(d);
+  }
+  chat.scrollTop = chat.scrollHeight; return d;
+}
 let busy = false, pendingFiles = [], pendingImage = null;
 export async function send(text) {
-  if (busy || !text.trim()) return null; busy = true; $('cSend').disabled = true;
+  if (busy || !text.trim()) return null;
+  if (!window.phoneReady) { addMsg('err', '手机还没开机。先点左边的“开机”，等右上角显示“已开机”。'); return null; }
+  busy = true; $('cSend').disabled = true;
   const files = pendingFiles.map((f) => f.name), image = pendingImage; let answer = null;
-  addMsg('user', text + (files.length ? '\n📎 ' + files.join('、') : ''));
+  addMsg('user', text + (files.length ? '\n附件：' + files.join('、') : ''));
   try {
-    for (const f of pendingFiles) { const r = await putFile(f.name, f.bytes); addMsg('tool', (r.ok ? '已放进手机：' : '放进手机失败：') + r.path); }
+    for (const f of pendingFiles) { const r = await putFile(f.name, f.bytes); addMsg('tool note', (r.ok ? '已放进手机：' : '放进手机失败：') + r.path); }
     pendingFiles = []; pendingImage = null; $('cFiles').textContent = '';
     const r = await fetch('./agent/chat?sid=' + sid, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text, files, image }) });
     const rd = r.body.getReader(); let acc = '';
@@ -121,8 +134,8 @@ export async function send(text) {
       const { value, done } = await rd.read(); if (done) break; acc += dec.decode(value, { stream: true });
       let i; while ((i = acc.indexOf('\n')) >= 0) {
         const line = acc.slice(0, i); acc = acc.slice(i + 1); if (!line.trim()) continue; const e = JSON.parse(line);
-        if (e.type === 'tool') addMsg('tool', '🔧 ' + e.name + '(' + JSON.stringify(e.args).slice(1, -1).slice(0, 120) + ')');
-        else if (e.type === 'thought') addMsg('tool', e.text);
+        if (e.type === 'tool') addMsg('tool', e.name + '(' + JSON.stringify(e.args).slice(1, -1).slice(0, 120) + ')');
+        else if (e.type === 'thought') addMsg('tool note', e.text);
         else if (e.type === 'answer') { answer = e.text; addMsg('ai', e.text); }
         else if (e.type === 'error') { answer = 'ERROR ' + e.text; addMsg('err', '出错：' + e.text); }
       }
@@ -138,8 +151,9 @@ $('cFile').onchange = async () => {
     pendingFiles.push({ name: safeName(f.name), bytes });
     if (f.type.startsWith('image/') && !pendingImage) pendingImage = 'data:' + f.type + ';base64,' + b64(bytes);
   }
-  $('cFiles').textContent = pendingFiles.length ? '📎 ' + pendingFiles.map((f) => f.name).join('、') : ''; $('cFile').value = '';
+  $('cFiles').textContent = pendingFiles.length ? '待发送附件：' + pendingFiles.map((f) => f.name).join('、') : ''; $('cFile').value = '';
 };
-fetch('./agent/info?sid=' + sid).then((r) => r.json()).then((i) => { $('cInfo').textContent = `模型 ${i.model}${i.key ? '' : '（服务器上没找到密钥文件）'} · 看图模型：${i.vision || '未配置'}`; }).catch(() => {});
+fetch('./agent/info?sid=' + sid).then((r) => r.json()).then((i) => { $('cInfo').textContent = i.key ? i.model + (i.vision ? ' · 可看图' : '') : '服务器上没有配置密钥'; }).catch(() => {});
+for (const b of document.querySelectorAll('.cards button')) b.onclick = () => send(b.dataset.q);
 bridge();
 window.agent = { sh, getUi, send, putFile, EXEC, sid };
